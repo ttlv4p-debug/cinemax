@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="description" content="CINEMAX — каталог фильмов: подборки, жанры, рейтинги и информация о легальном просмотре.">
+  <title>CINEMAX — каталог кино</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="CINEMAX — главная"><span class="brand-mark">C</span><span>CINE<span>MAX</span></span></a>
+    <nav class="nav">
+      <a class="active" href="#catalog">Фильмы</a>
+      <a href="#collections">Подборки</a>
+      <a href="#about">О проекте</a>
+    </nav>
+    <a class="header-cta" href="#catalog">Найти фильм <span>↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><i></i> ВАША СЛЕДУЮЩАЯ КИНОИСТОРИЯ</div>
+        <h1>Большое кино.<br><em>Правильный</em> выбор.</h1>
+        <p>Открывайте фильмы, находите истории под настроение и узнавайте, где их можно посмотреть легально.</p>
+        <div class="hero-actions">
+          <a class="gold-button" href="#catalog">Исследовать каталог <span>→</span></a>
+          <a class="text-button" href="#collections">Смотреть подборки</a>
+        </div>
+        <div class="hero-note"><span class="spark">✦</span> Кураторский каталог для настоящих киноманов</div>
+      </div>
+      <div class="hero-art" aria-label="Абстрактная золотая кинематографическая композиция">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="gold-disc"></div><div class="film-strip">CINEMA&nbsp; • &nbsp;CINEMA&nbsp; • &nbsp;CINEMA&nbsp; •</div>
+        <div class="hero-art-caption"><b>THE ART OF</b><strong>STORYTELLING</strong><small>EST. 2026 · CINEMAX</small></div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div><strong id="movie-count">12</strong><span>ФИЛЬМОВ В КАТАЛОГЕ</span></div>
+      <div><strong>4</strong><span>ЖАНРОВЫХ НАПРАВЛЕНИЯ</span></div>
+      <div><strong>∞</strong><span>ИСТОРИЙ ДЛЯ ОТКРЫТИЯ</span></div>
+    </section>
+
+    <section class="catalog-section" id="catalog">
+      <div class="section-heading">
+        <div><div class="eyebrow">КОЛЛЕКЦИЯ CINEMAX</div><h2>Найдите свой <em>фильм</em></h2></div>
+        <span class="section-aside">КИНО НА ЛЮБОЙ ВЕЧЕР</span>
+      </div>
+      <div class="toolbar">
+        <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Название фильма или ключевое слово…" autocomplete="off"></label>
+        <select id="genre" aria-label="Фильтр по жанру">
+          <option value="">Все жанры</option><option>Фантастика</option><option>Драма</option><option>Триллер</option><option>Приключения</option><option>Криминал</option><option>Фэнтези</option>
+        </select>
+        <select id="sort" aria-label="Сортировка">
+          <option value="rating">Сначала популярные</option><option value="year">Сначала новые</option><option value="title">По названию</option>
+        </select>
+      </div>
+      <div class="result-line"><span id="result-count">12 фильмов</span><button id="reset" class="reset-btn">Сбросить фильтры ↺</button></div>
+      <div class="movie-grid" id="movie-grid"></div>
+      <div class="empty-state" id="empty" hidden>Ничего не найдено. Попробуйте изменить запрос или фильтр.</div>
+    </section>
+
+    <section class="collections" id="collections">
+      <div class="section-heading"><div><div class="eyebrow">ВЫБОР РЕДАКЦИИ</div><h2>Вечер начинается <em>здесь</em></h2></div></div>
+      <div class="collection-grid">
+        <a class="collection-card collection-one" href="#catalog" data-preset="Фантастика"><span>01 / МИРЫ ЗА ГРАНЬЮ</span><b>Путешествия<br>в неизвестное</b><i>Открыть фильмы ↗</i></a>
+        <a class="collection-card collection-two" href="#catalog" data-preset="Триллер"><span>02 / НАПРЯЖЕНИЕ</span><b>До последней<br>минуты</b><i>Открыть фильмы ↗</i></a>
+        <a class="collection-card collection-three" href="#catalog" data-preset="Драма"><span>03 / СИЛА ЧУВСТВ</span><b>Истории,<br>что остаются</b><i>Открыть фильмы ↗</i></a>
+      </div>
+    </section>
+
+    <section class="about" id="about">
+      <div class="about-symbol">C<span>✦</span></div>
+      <div><div class="eyebrow">О CINEMAX</div><h2>Не просто список.<br><em>Ваш проводник</em> в мире кино.</h2></div>
+      <p>CINEMAX помогает выбирать фильмы: знакомит с сюжетами, жанрами и оценками, а также направляет к легальным площадкам, где может быть доступен просмотр. Доступность зависит от страны и подписок.</p>
+    </section>
+  </main>
+
+  <footer><a class="brand" href="#"><span class="brand-mark">C</span><span>CINE<span>MAX</span></span></a><p>© 2026 CINEMAX. Независимый каталог фильмов.</p><a href="mailto:hello@cinemax.example">Связаться с нами</a></footer>
+
+  <dialog id="movie-dialog" class="movie-dialog">
+    <button class="dialog-close" id="dialog-close" aria-label="Закрыть">×</button>
+    <div class="dialog-art" id="dialog-art"></div>
+    <div class="dialog-content">
+      <div class="eyebrow" id="dialog-meta"></div>
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-description"></p>
+      <div class="dialog-tags" id="dialog-tags"></div>
+      <a class="gold-button" id="where-to-watch" href="#" target="_blank" rel="noopener noreferrer">Где посмотреть легально <span>↗</span></a>
+      <small>Откроется поиск доступных легальных сервисов. Наличие фильма зависит от региона.</small>
+    </div>
+  </dialog>
+  <script src="movies.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
