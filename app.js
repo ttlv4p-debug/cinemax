@@ -1,33 +1,298 @@
-// Демо-кредиты каталога; будут заменены данными разрешённого API.
-const CREDITS = {
- 1: {director:"Кристофер Нолан",cast:"Мэттью Макконахи, Энн Хэтэуэй, Джессика Честейн"},
- 2: {director:"Кристофер Нолан",cast:"Леонардо ДиКаприо, Джозеф Гордон-Левитт, Эллиот Пейдж"},
- 3: {director:"Фрэнк Дарабонт",cast:"Тим Роббинс, Морган Фриман, Боб Гантон"},
- 4: {director:"Мартин Скорсезе",cast:"Леонардо ДиКаприо, Марк Руффало, Бен Кингсли"},
- 5: {director:"Ридли Скотт",cast:"Рассел Кроу, Хоакин Феникс, Конни Нильсен"},
- 6: {director:"Лана и Лилли Вачовски",cast:"Киану Ривз, Лоренс Фишбёрн, Кэрри-Энн Мосс"},
- 7: {director:"Фрэнк Дарабонт",cast:"Том Хэнкс, Майкл Кларк Дункан, Дэвид Морс"},
- 8: {director:"Кристофер Нолан",cast:"Хью Джекман, Кристиан Бэйл, Скарлетт Йоханссон"},
- 9: {director:"Джордж Миллер",cast:"Том Харди, Шарлиз Терон, Николас Холт"},
- 10: {director:"Дэвид Финчер",cast:"Брэд Питт, Морган Фриман, Гвинет Пэлтроу"},
- 11: {director:"Питер Джексон",cast:"Элайджа Вуд, Иэн Маккеллен, Вигго Мортенсен"},
- 12: {director:"Дэмьен Шазелл",cast:"Майлз Теллер, Дж. К. Симмонс, Мелисса Бенойст"},
- 13: {director:"Дени Вильнёв",cast:"Тимоти Шаламе, Ребекка Фергюсон, Оскар Айзек"},
- 14: {director:"Пон Джун-хо",cast:"Сон Кан-хо, Ли Сон-гюн, Чо Ё-джон"},
- 15: {director:"Дени Вильнёв",cast:"Райан Гослинг, Харрисон Форд, Ана де Армас"},
- 16: {director:"Тодд Филлипс",cast:"Хоакин Феникс, Роберт Де Ниро, Зази Битц"},
- 17: {director:"Квентин Тарантино",cast:"Леонардо ДиКаприо, Брэд Питт, Марго Робби"},
- 18: {director:"Эндрю Стэнтон",cast:"Бен Бёртт, Элисса Найт, Джефф Гарлин"},
- 19: {director:"Кристофер Нолан",cast:"Кристиан Бэйл, Хит Леджер, Аарон Экхарт"},
- 20: {director:"Дэмьен Шазелл",cast:"Райан Гослинг, Эмма Стоун, Джон Ледженд"},
- 21: {director:"Дени Вильнёв",cast:"Эми Адамс, Джереми Реннер, Форест Уитакер"},
- 22: {director:"Не указано",cast:"Актёрский состав уточняется"},
- 23: {director:"Роджер Аллерс, Роб Минкофф",cast:"Мэттью Бродерик, Джеймс Эрл Джонс, Джереми Айронс"},
- 24: {director:"Стивен Содерберг",cast:"Джордж Клуни, Брэд Питт, Мэтт Деймон"}
+
+const API_URL = "https://cinemax-api.ttlv4p.workers.dev";
+
+const grid = document.querySelector("#movie-grid");
+const search = document.querySelector("#search");
+const genre = document.querySelector("#genre");
+const sort = document.querySelector("#sort");
+const count = document.querySelector("#result-count");
+const empty = document.querySelector("#empty");
+const dialog = document.querySelector("#movie-dialog");
+
+let catalogMovies = [];
+
+const GENRES = {
+  action: "Боевик",
+  adventure: "Приключения",
+  animation: "Анимация",
+  comedy: "Комедия",
+  crime: "Криминал",
+  documentary: "Документальный",
+  drama: "Драма",
+  family: "Семейный",
+  fantasy: "Фэнтези",
+  history: "История",
+  horror: "Ужасы",
+  music: "Музыка",
+  mystery: "Детектив",
+  romance: "Мелодрама",
+  "science-fiction": "Фантастика",
+  thriller: "Триллер",
+  war: "Военный",
+  western: "Вестерн"
 };
-const grid=document.querySelector("#movie-grid"),search=document.querySelector("#search"),genre=document.querySelector("#genre"),sort=document.querySelector("#sort"),count=document.querySelector("#result-count"),empty=document.querySelector("#empty"),dialog=document.querySelector("#movie-dialog");
-const plural=n=>`${n} ${n===1?"фильм":(n>=2&&n<=4?"фильма":"фильмов")}`;
-function card(m){return `<article class="movie-card" tabindex="0" role="button" aria-label="Подробнее: ${m.title}" data-id="${m.id}"><div class="poster" style="--poster:${m.color}"><span class="poster-year">${m.year}</span><span class="rating">★ ${m.rating.toFixed(1)}</span><div class="poster-label">${m.title}</div></div><div class="card-info"><div class="card-title">${m.title}</div><div class="card-meta">${m.year} · ${m.genres.join(" / ")}</div><div class="card-genres">${m.genres.slice(0,2).map(g=>`<span class="tag">${g}</span>`).join("")}</div></div></article>`}
-function render(){let q=search.value.trim().toLocaleLowerCase("ru"),g=genre.value,mode=document.querySelector("#search-mode").value;let list=MOVIES.filter(m=>{const c=CREDITS[m.id]||{director:"",cast:""};const hay=mode==="director"?c.director:mode==="actor"?c.cast:mode==="people"?c.director+" "+c.cast:m.title+" "+m.description+" "+m.keywords+" "+m.genres.join(" ")+" "+c.director+" "+c.cast;return (!g||m.genres.includes(g))&&(!q||hay.toLocaleLowerCase("ru").includes(q));});if(sort.value==="year")list.sort((a,b)=>b.year-a.year);if(sort.value==="oldest")list.sort((a,b)=>a.year-b.year);if(sort.value==="title")list.sort((a,b)=>a.title.localeCompare(b.title,"ru"));if(sort.value==="rating")list.sort((a,b)=>b.rating-a.rating);grid.innerHTML=list.map(card).join("");count.textContent=plural(list.length);empty.hidden=list.length>0;document.querySelector("#movie-count").textContent=MOVIES.length}
-function openMovie(id){const m=MOVIES.find(x=>x.id===Number(id));if(!m)return;document.querySelector("#dialog-art").style.setProperty("--poster",m.color);document.querySelector("#dialog-art-word").textContent=m.title;document.querySelector("#dialog-meta").textContent=`${m.year} · ★ ${m.rating.toFixed(1)} · ${m.genres.join(" / ")}`;document.querySelector("#dialog-title").textContent=m.title;document.querySelector("#dialog-description").textContent=m.description;const credit=CREDITS[m.id]||{director:"Уточняется",cast:"Уточняется"};document.querySelector("#dialog-director").textContent=credit.director;document.querySelector("#dialog-cast").textContent=credit.cast;document.querySelector("#dialog-tags").innerHTML=m.genres.map(g=>`<span class="tag">${g}</span>`).join("");document.querySelector("#where-to-watch").href="https://www.justwatch.com/ru/search?q="+encodeURIComponent(m.title);dialog.showModal()}
-grid.addEventListener("click",e=>{const c=e.target.closest(".movie-card");if(c)openMovie(c.dataset.id)});grid.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("movie-card")){e.preventDefault();openMovie(e.target.dataset.id)}});search.addEventListener("input",render);document.querySelector("#search-mode").addEventListener("change",render);genre.addEventListener("change",render);sort.addEventListener("change",render);document.querySelector("#reset").addEventListener("click",()=>{search.value="";document.querySelector("#search-mode").value="all";genre.value="";sort.value="rating";render()});document.querySelector("#dialog-close").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});document.querySelectorAll("[data-preset]").forEach(a=>a.addEventListener("click",()=>{genre.value=a.dataset.preset;render()}));render();
+
+function plural(n) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+
+  if (mod10 === 1 && mod100 !== 11) return `${n} фильм`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${n} фильма`;
+  }
+  return `${n} фильмов`;
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function getPoster(movie) {
+  let value = movie.images?.poster;
+
+  if (Array.isArray(value)) value = value[0];
+  if (!value || typeof value !== "string") return "";
+
+  if (!value.startsWith("http")) {
+    value = "https://" + value.replace(/^\/+/, "");
+  }
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return "";
+    return url.href;
+  } catch {
+    return "";
+  }
+}
+
+function normalizeMovie(item) {
+  const movie = item.movie || item;
+
+  const genres = (movie.genres || []).map(
+    g => GENRES[g] || g
+  );
+
+  return {
+    id: movie.ids?.trakt || movie.ids?.slug || movie.title,
+    title: movie.title || "Без названия",
+    year: Number(movie.year) || 0,
+    rating: Number(movie.rating) || 0,
+    genres,
+    description: movie.overview || "Описание фильма пока отсутствует.",
+    poster: getPoster(movie),
+    watchers: item.watchers || 0
+  };
+}
+
+function card(movie) {
+  const poster = movie.poster
+    ? `<img src="${escapeHTML(movie.poster)}" alt="Постер фильма ${escapeHTML(movie.title)}" loading="lazy" onerror="this.style.display='none'">`
+    : "";
+
+  return `
+    <article class="movie-card" data-id="${escapeHTML(movie.id)}" tabindex="0" role="button" aria-label="Подробнее: ${escapeHTML(movie.title)}">
+      <div class="poster" style="--poster:linear-gradient(145deg,#34343a,#17171b)">
+        ${poster}
+        <span class="poster-year">${movie.year || "—"}</span>
+        <span class="rating">★ ${movie.rating.toFixed(1)}</span>
+        <span class="poster-label">${escapeHTML(movie.title)}</span>
+      </div>
+      <div class="card-info">
+        <div class="card-title">${escapeHTML(movie.title)}</div>
+        <div class="card-meta">${movie.year || "Год неизвестен"}</div>
+        <div class="card-genres">
+          ${movie.genres.slice(0, 2).map(g =>
+            `<span class="tag">${escapeHTML(g)}</span>`
+          ).join("")}
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function render() {
+  const query = search.value.trim().toLowerCase();
+  const selectedGenre = genre.value;
+  const mode = document.querySelector("#search-mode").value;
+
+  let filtered = catalogMovies.filter(movie => {
+    const titleMatch = movie.title.toLowerCase().includes(query);
+    const genreMatch = !selectedGenre || movie.genres.includes(selectedGenre);
+
+    return titleMatch && genreMatch;
+  });
+
+  if (mode !== "all" && query) {
+    filtered = [];
+    empty.textContent =
+      "Поиск по режиссёрам и актёрам подключим следующим этапом.";
+  } else {
+    empty.textContent =
+      "Ничего не найдено. Попробуйте изменить запрос или фильтр.";
+  }
+
+  if (sort.value === "year") {
+    filtered.sort((a, b) => b.year - a.year);
+  } else if (sort.value === "oldest") {
+    filtered.sort((a, b) => a.year - b.year);
+  } else if (sort.value === "title") {
+    filtered.sort((a, b) => a.title.localeCompare(b.title, "ru"));
+  } else {
+    filtered.sort((a, b) => b.rating - a.rating);
+  }
+
+  grid.innerHTML = filtered.map(card).join("");
+  count.textContent = plural(filtered.length);
+  empty.hidden = filtered.length !== 0;
+
+  const movieCount = document.querySelector("#movie-count");
+  if (movieCount) movieCount.textContent = catalogMovies.length;
+}
+
+function openMovie(id) {
+  const movie = catalogMovies.find(m => String(m.id) === String(id));
+  if (!movie) return;
+
+  const art = document.querySelector("#dialog-art");
+  const artWord = document.querySelector("#dialog-art-word");
+
+  art.style.backgroundImage = movie.poster
+    ? `url("${movie.poster}")`
+    : "";
+
+  art.style.backgroundSize = "cover";
+  art.style.backgroundPosition = "center";
+
+  artWord.textContent = movie.poster ? "" : movie.title;
+
+  document.querySelector("#dialog-meta").textContent =
+    `${movie.year || "Год неизвестен"} · ★ ${movie.rating.toFixed(1)}`;
+
+  document.querySelector("#dialog-title").textContent = movie.title;
+  document.querySelector("#dialog-description").textContent =
+    movie.description;
+
+  document.querySelector("#dialog-director").textContent =
+    "Пока нет данных";
+
+  document.querySelector("#dialog-cast").textContent =
+    "Пока нет данных";
+
+  document.querySelector("#dialog-tags").innerHTML =
+    movie.genres.map(g =>
+      `<span class="tag">${escapeHTML(g)}</span>`
+    ).join("");
+
+  document.querySelector("#where-to-watch").href =
+    "https://www.justwatch.com/us/search?q=" +
+    encodeURIComponent(movie.title);
+
+  dialog.showModal();
+}
+
+async function loadMovies() {
+  count.textContent = "Загружаем фильмы…";
+  empty.hidden = true;
+
+  try {
+    const response = await fetch(
+      `${API_URL}/api/movies/trending?limit=30`
+    );
+
+    if (!response.ok) {
+      throw new Error(`Ошибка API: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error("Неожиданный формат ответа API");
+    }
+
+    catalogMovies = data
+      .map(normalizeMovie)
+      .filter(movie => movie.title);
+
+    if (!catalogMovies.length) {
+      throw new Error("Каталог пока пуст");
+    }
+
+    const note = document.querySelector(".demo-note");
+    if (note) {
+      note.textContent =
+        "Каталог CINEMAX использует данные Trakt. Рейтинги и доступность фильмов могут меняться.";
+    }
+
+    const quickbarLabel = document.querySelector(
+      ".quickbar div:first-child span"
+    );
+
+    if (quickbarLabel) {
+      quickbarLabel.textContent = "ФИЛЬМОВ В КАТАЛОГЕ";
+    }
+
+    render();
+  } catch (error) {
+    console.error("CINEMAX:", error);
+
+    count.textContent = "Не удалось загрузить каталог";
+    empty.textContent =
+      "Не удалось получить фильмы. Проверьте соединение и попробуйте обновить страницу.";
+    empty.hidden = false;
+  }
+}
+
+search.addEventListener("input", render);
+genre.addEventListener("change", render);
+sort.addEventListener("change", render);
+
+document.querySelector("#search-mode").addEventListener("change", render);
+
+document.querySelector("#reset").addEventListener("click", () => {
+  search.value = "";
+  genre.value = "";
+  sort.value = "rating";
+  document.querySelector("#search-mode").value = "all";
+  render();
+});
+
+grid.addEventListener("click", event => {
+  const movieCard = event.target.closest(".movie-card");
+  if (movieCard) openMovie(movieCard.dataset.id);
+});
+
+grid.addEventListener("keydown", event => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+
+  const movieCard = event.target.closest(".movie-card");
+  if (movieCard) {
+    event.preventDefault();
+    openMovie(movieCard.dataset.id);
+  }
+});
+
+document.querySelector("#dialog-close").addEventListener("click", () => {
+  dialog.close();
+});
+
+dialog.addEventListener("click", event => {
+  if (event.target === dialog) dialog.close();
+});
+
+document.querySelectorAll("[data-preset]").forEach(link => {
+  link.addEventListener("click", () => {
+    genre.value = link.dataset.preset;
+    search.value = "";
+    document.querySelector("#search-mode").value = "all";
+    render();
+  });
+});
+
+loadMovies();
