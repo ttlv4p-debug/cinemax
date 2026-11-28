@@ -817,25 +817,60 @@ document.querySelectorAll("[data-open-category]").forEach(link => {
 });
 
 
-// Навигация по разделам CINEMAX
+/* ------------------------------
+   ПОЛНОЦЕННАЯ НАВИГАЦИЯ CINEMAX
+------------------------------ */
+
 document.querySelectorAll(".category-link").forEach(link => {
   link.addEventListener("click", event => {
     event.preventDefault();
 
+    const category = link.dataset.category;
+
+    // Активная кнопка
     document.querySelectorAll(".category-link").forEach(item => {
       item.classList.remove("active");
     });
 
     link.classList.add("active");
 
-    const target = document.querySelector(link.getAttribute("href"));
-
-    if (target) {
-      target.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+    // Закрываем страницу фильма, если она открыта
+    if (!moviePage.hidden) {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.hash = "";
+      history.pushState({}, "", url);
+      showCatalog();
     }
+
+    // Главная страница
+    if (category === "all") {
+      document.body.classList.remove("catalog-mode");
+
+      currentCatalogType = "movie";
+      search.value = "";
+      genre.value = "";
+      searchResults = null;
+      searchError = "";
+
+      searchRequestId++;
+      clearTimeout(searchTimer);
+      isSearching = false;
+
+      render();
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+
+      return;
+    }
+
+    // Отдельный каталог выбранной категории
+    document.body.classList.add("catalog-mode");
+
+    setCatalogCategory(category);
   });
 });
 
