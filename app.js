@@ -122,6 +122,8 @@ function card(movie) {
 
 function render() {
   const query = search.value.trim().toLowerCase();
+  console.log("ПОИСК:", query);
+console.log("ПРИМЕР ФИЛЬМА:", catalogMovies[0]);
   const selectedGenre = genre.value;
   const mode = document.querySelector("#search-mode").value;
 
