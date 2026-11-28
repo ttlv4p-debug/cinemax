@@ -10,6 +10,11 @@ const empty = document.querySelector("#empty");
 const dialog = document.querySelector("#movie-dialog");
 
 let catalogMovies = [];
+let searchResults = null;
+let searchTimer = null;
+let searchRequestId = 0;
+let isSearching = false;
+let searchError = "";
 
 const GENRES = {
   action: "Боевик",
@@ -125,11 +130,17 @@ function render() {
   const selectedGenre = genre.value;
   const mode = document.querySelector("#search-mode").value;
 
-  let filtered = catalogMovies.filter(movie => {
-    const titleMatch =
-  movie.title.toLowerCase().includes(query) ||
-  movie.originalTitle.toLowerCase().includes(query);
-    const genreMatch = !selectedGenre || movie.genres.includes(selectedGenre);
+  const sourceMovies = searchResults !== null
+    ? searchResults
+    : catalogMovies;
+
+  let filtered = sourceMovies.filter(movie => {
+    const titleMatch = searchResults !== null || !query ||
+      movie.title.toLowerCase().includes(query) ||
+      movie.originalTitle.toLowerCase().includes(query);
+
+    const genreMatch =
+      !selectedGenre || movie.genres.includes(selectedGenre);
 
     return titleMatch && genreMatch;
   });
@@ -138,6 +149,8 @@ function render() {
     filtered = [];
     empty.textContent =
       "Поиск по режиссёрам и актёрам подключим следующим этапом.";
+  } else if (searchError) {
+    empty.textContent = searchError;
   } else {
     empty.textContent =
       "Ничего не найдено. Попробуйте изменить запрос или фильтр.";
@@ -154,15 +167,84 @@ function render() {
   }
 
   grid.innerHTML = filtered.map(card).join("");
-  count.textContent = plural(filtered.length);
-  empty.hidden = filtered.length !== 0;
+
+  count.textContent = isSearching
+    ? "Ищем фильмы…"
+    : plural(filtered.length);
+
+  empty.hidden = filtered.length !== 0 || isSearching;
 
   const movieCount = document.querySelector("#movie-count");
-  if (movieCount) movieCount.textContent = catalogMovies.length;
+  if (movieCount) {
+    movieCount.textContent = catalogMovies.length;
+  }
 }
+function scheduleMovieSearch() {
+  clearTimeout(searchTimer);
 
+  const query = search.value.trim();
+  const mode = document.querySelector("#search-mode").value;
+
+  if (mode !== "all" || query.length < 2) {
+    searchRequestId++;
+    searchResults = null;
+    isSearching = false;
+    searchError = "";
+    render();
+    return;
+  }
+
+  const requestId = ++searchRequestId;
+
+  searchResults = null;
+  isSearching = true;
+  searchError = "";
+
+  render();
+
+  searchTimer = setTimeout(async () => {
+    try {
+      const url = new URL(`${API_URL}/api/search/movie`);
+      url.searchParams.set("query", query);
+      url.searchParams.set("limit", "30");
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error(`Ошибка API: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!Array.isArray(data)) {
+        throw new Error("Неверный формат ответа");
+      }
+
+      if (requestId !== searchRequestId) return;
+
+      searchResults = data
+        .map(normalizeMovie)
+        .filter(movie => movie.title);
+
+    } catch (error) {
+      if (requestId !== searchRequestId) return;
+
+      console.error("Ошибка поиска CINEMAX:", error);
+
+      searchResults = [];
+      searchError = "Не удалось выполнить поиск. Попробуйте ещё раз.";
+    }
+
+    if (requestId !== searchRequestId) return;
+
+    isSearching = false;
+    render();
+
+  }, 400);
+}
 function openMovie(id) {
-  const movie = catalogMovies.find(m => String(m.id) === String(id));
+ const movie = [...catalogMovies, ...(searchResults || [])]
+  .find(m => String(m.id) === String(id));
   if (!movie) return;
 
   const art = document.querySelector("#dialog-art");
@@ -254,11 +336,14 @@ async function loadMovies() {
   }
 }
 
-search.addEventListener("input", render);
+search.addEventListener("input", scheduleMovieSearch);
 genre.addEventListener("change", render);
 sort.addEventListener("change", render);
 
-document.querySelector("#search-mode").addEventListener("change", render);
+document.querySelector("#search-mode").addEventListener(
+  "change",
+  scheduleMovieSearch
+);
 
 document.querySelector("#reset").addEventListener("click", () => {
   search.value = "";
