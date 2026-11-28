@@ -816,14 +816,26 @@ document.querySelectorAll("[data-open-category]").forEach(link => {
   });
 });
 
-// Навигация по разделам главной
+
+// Навигация по разделам CINEMAX
 document.querySelectorAll(".category-link").forEach(link => {
-  link.addEventListener("click", () => {
-    document.querySelectorAll(".category-link").forEach(item =>
-      item.classList.remove("active")
-    );
+  link.addEventListener("click", event => {
+    event.preventDefault();
+
+    document.querySelectorAll(".category-link").forEach(item => {
+      item.classList.remove("active");
+    });
 
     link.classList.add("active");
+
+    const target = document.querySelector(link.getAttribute("href"));
+
+    if (target) {
+      target.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    }
   });
 });
 
