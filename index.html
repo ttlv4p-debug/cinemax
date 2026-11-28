@@ -12,6 +12,114 @@
 <nav class="nav"><a href="#catalog" class="active">Каталог</a><a href="#collections">Подборки</a><a href="#about">О проекте</a></nav>
 <a class="header-cta" href="#catalog">Найти фильм <span>↗</span></a></header>
 <main id="top">
+  <section id="movie-page" class="movie-page" hidden>
+  <div class="movie-page-top">
+    <button type="button" class="back-button" id="movie-back">← Назад в каталог</button>
+    <span class="movie-page-brand">CINEMAX / FILM</span>
+  </div>
+
+  <div class="movie-hero">
+    <div class="movie-hero-image" id="page-backdrop"></div>
+    <div class="movie-hero-content">
+      <div class="eyebrow">КОЛЛЕКЦИЯ CINEMAX</div>
+      <div class="movie-page-meta" id="page-meta"></div>
+      <h1 id="page-title"></h1>
+      <div class="movie-page-genres" id="page-genres"></div>
+      <p id="page-description"></p>
+      <button type="button" class="gold-button" id="scroll-to-player">
+        Перейти к просмотру <span>↓</span>
+      </button>
+    </div>
+  </div>
+
+  <section class="player-section" id="player-section">
+    <div class="player-heading">
+      <div>
+        <div class="eyebrow">CINEMAX PLAYER</div>
+        <h2>Смотреть <em>фильм.</em></h2>
+      </div>
+      <span class="demo-player-label">DEMO PLAYER</span>
+    </div>
+
+    <div class="cinemax-player">
+      <div class="player-screen">
+        <div class="player-screen-glow"></div>
+        <div class="player-placeholder">
+          <div class="player-logo"><span>C</span> CINEMAX</div>
+          <div class="player-play-symbol">▶</div>
+          <h3>Ваш следующий фильм начинается здесь</h3>
+          <p>Демонстрационный режим · Видеопоток пока не подключён</p>
+        </div>
+        <div class="player-controls">
+          <span class="player-time">DEMO</span>
+          <div class="player-progress"><i></i></div>
+          <span class="player-control-icons">Ⅱ　◖　⚙　⛶</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="player-settings">
+      <div class="setting-card">
+        <label for="version-select">ВЕРСИЯ ФИЛЬМА</label>
+        <select id="version-select">
+          <option>Театральная версия</option>
+          <option>Режиссёрская версия</option>
+          <option>Расширенная версия</option>
+          <option>Специальная версия</option>
+        </select>
+      </div>
+
+      <div class="setting-card">
+        <label for="audio-select">ОЗВУЧКА</label>
+        <select id="audio-select">
+          <option>Русский дубляж</option>
+          <option>Русская многоголосая</option>
+          <option>Оригинальная дорожка</option>
+          <option>Другие языки</option>
+        </select>
+      </div>
+
+      <div class="setting-card">
+        <label for="subtitle-select">СУБТИТРЫ</label>
+        <select id="subtitle-select">
+          <option>Выключены</option>
+          <option>Русские</option>
+          <option>Английские</option>
+          <option>Другие языки</option>
+        </select>
+      </div>
+
+      <div class="setting-card">
+        <label for="quality-select">КАЧЕСТВО</label>
+        <select id="quality-select">
+          <option>Автоматически</option>
+          <option>1080p Full HD</option>
+          <option>720p HD</option>
+          <option>4K Ultra HD</option>
+        </select>
+      </div>
+    </div>
+
+    <p class="player-disclaimer">
+      Настройки сейчас демонстрационные. Доступность версий, озвучек,
+      субтитров и качества будет зависеть от лицензированного поставщика видео.
+    </p>
+  </section>
+
+  <section class="movie-details-section">
+    <div class="movie-detail-block">
+      <div class="eyebrow">О ФИЛЬМЕ</div>
+      <h2>История, которую <em>стоит увидеть.</em></h2>
+      <p id="page-description-bottom"></p>
+    </div>
+    <div class="movie-facts">
+      <div><span>Название</span><strong id="page-original-title">—</strong></div>
+      <div><span>Год выпуска</span><strong id="page-year">—</strong></div>
+      <div><span>Рейтинг Trakt</span><strong id="page-rating">—</strong></div>
+      <div><span>Жанры</span><strong id="page-facts-genres">—</strong></div>
+    </div>
+  </section>
+</section>
 <section class="hero"><div class="hero-copy"><div class="eyebrow"><i></i> КИНО, КОТОРОЕ ОСТАЁТСЯ С ТОБОЙ</div><h1>Истории,<br>которые <em>зажигают.</em></h1>
 <p>Открывайте сильные фильмы, находите кино под настроение и выбирайте, что посмотреть сегодня.</p><div class="hero-actions"><a class="gold-button" href="#catalog">Открыть каталог <span>→</span></a><a class="text-button" href="#collections">Выбрать настроение</a></div><div class="hero-note"><span>✦</span> Независимый гид по миру кино</div></div>
 <div class="hero-visual"><div class="visual-glow"></div><div class="poster-stack"><div class="stack-card stack-back"></div><div class="stack-card stack-mid"></div><div class="stack-card stack-front"><span class="stack-kicker">CINEMAX ORIGINAL MOOD</span><strong>THE<br>POWER OF<br><em>STORIES</em></strong><small>FIND YOUR NEXT FILM</small></div></div><div class="visual-ring ring-a"></div><div class="visual-ring ring-b"></div><div class="visual-caption">01 <span>—</span> THE CINEMA COLLECTION</div></div></section>
