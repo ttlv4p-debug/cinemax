@@ -1,5 +1,7 @@
+
 const API_URL = "https://cinemax-api.ttlv4p.workers.dev";
 
+// Элементы каталога
 const grid = document.querySelector("#movie-grid");
 const search = document.querySelector("#search");
 const genre = document.querySelector("#genre");
@@ -9,16 +11,21 @@ const empty = document.querySelector("#empty");
 const moviePage = document.querySelector("#movie-page");
 
 let catalogMovies = [];
+let catalogShows = [];
 let searchResults = null;
+let currentCatalogType = "movie";
+
 let searchTimer = null;
 let searchRequestId = 0;
 let isSearching = false;
 let searchError = "";
+let featuredMedia = null;
 
 const GENRES = {
   action: "Боевик",
   adventure: "Приключения",
   animation: "Анимация",
+  anime: "Аниме",
   comedy: "Комедия",
   crime: "Криминал",
   documentary: "Документальный",
@@ -40,11 +47,14 @@ function plural(n) {
   const mod10 = n % 10;
   const mod100 = n % 100;
 
-  if (mod10 === 1 && mod100 !== 11) return `${n} фильм`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return `${n} фильма`;
+  if (mod10 === 1 && mod100 !== 11) return `${n} произведение`;
+
+  if (mod10 >= 2 && mod10 <= 4 &&
+      (mod100 < 12 || mod100 > 14)) {
+    return `${n} произведения`;
   }
-  return `${n} фильмов`;
+
+  return `${n} произведений`;
 }
 
 function escapeHTML(value) {
@@ -57,10 +67,11 @@ function escapeHTML(value) {
   })[char]);
 }
 
-function getPoster(movie) {
-  let value = movie.images?.poster;
+function getPoster(media) {
+  let value = media.images?.poster;
 
   if (Array.isArray(value)) value = value[0];
+
   if (!value || typeof value !== "string") return "";
 
   if (!value.startsWith("http")) {
@@ -69,50 +80,93 @@ function getPoster(movie) {
 
   try {
     const url = new URL(value);
+
     if (url.protocol !== "https:") return "";
+
     return url.href;
   } catch {
     return "";
   }
 }
 
-function normalizeMovie(item) {
-  const movie = item.movie || item;
-  const genres = (movie.genres || []).map(g => GENRES[g] || g);
+// Единый формат для фильмов и сериалов
+function normalizeMedia(item, type) {
+  const media = item.movie || item.show || item;
+
+  const genres = (media.genres || []).map(
+    value => GENRES[value] || value
+  );
 
   return {
-    id: movie.ids?.trakt || movie.ids?.slug || movie.title,
-    title: movie.title || "Без названия",
-    originalTitle: movie.original_title || movie.title || "",
-    year: Number(movie.year) || 0,
-    rating: Number(movie.rating) || 0,
+    id: media.ids?.trakt || media.ids?.slug || media.title,
+    type,
+    title: media.title || "Без названия",
+    originalTitle:
+      media.original_title || media.title || "",
+    year: Number(media.year) || 0,
+    rating: Number(media.rating) || 0,
     genres,
-    description: movie.overview || "Описание фильма пока отсутствует.",
-    poster: getPoster(movie),
+    description:
+      media.overview || "Описание пока отсутствует.",
+    poster: getPoster(media),
+    country: media.country || "",
     watchers: item.watchers || 0
   };
 }
 
-function card(movie) {
-  const poster = movie.poster
-    ? `<img src="${escapeHTML(movie.poster)}" alt="Постер фильма ${escapeHTML(movie.title)}" loading="lazy" onerror="this.style.display='none'">`
+function getAllMedia() {
+  return [...catalogMovies, ...catalogShows];
+}
+
+// Карточка произведения
+function card(media) {
+  const poster = media.poster
+    ? `<img src="${escapeHTML(media.poster)}"
+        alt="Постер ${escapeHTML(media.title)}"
+        loading="lazy"
+        onerror="this.style.display='none'">`
     : "";
 
+  const typeLabel =
+    media.type === "show" ? "Сериал" : "Фильм";
+
   return `
-    <article class="movie-card" data-id="${escapeHTML(movie.id)}"
-      tabindex="0" role="button"
-      aria-label="Подробнее: ${escapeHTML(movie.title)}">
-      <div class="poster" style="--poster:linear-gradient(145deg,#34343a,#17171b)">
+    <article class="movie-card"
+      data-id="${escapeHTML(media.id)}"
+      data-type="${media.type}"
+      tabindex="0"
+      role="button"
+      aria-label="Подробнее: ${escapeHTML(media.title)}">
+
+      <div class="poster"
+        style="--poster:linear-gradient(145deg,#34343a,#17171b)">
+
         ${poster}
-        <span class="poster-year">${movie.year || "—"}</span>
-        <span class="rating">★ ${movie.rating.toFixed(1)}</span>
-        <span class="poster-label">${escapeHTML(movie.title)}</span>
+
+        <span class="poster-year">
+          ${media.year || "—"}
+        </span>
+
+        <span class="rating">
+          ★ ${media.rating.toFixed(1)}
+        </span>
+
+        <span class="poster-label">
+          ${escapeHTML(media.title)}
+        </span>
       </div>
+
       <div class="card-info">
-        <div class="card-title">${escapeHTML(movie.title)}</div>
-        <div class="card-meta">${movie.year || "Год неизвестен"}</div>
+        <div class="card-title">
+          ${escapeHTML(media.title)}
+        </div>
+
+        <div class="card-meta">
+          ${media.year || "Год неизвестен"} · ${typeLabel}
+        </div>
+
         <div class="card-genres">
-          ${movie.genres.slice(0, 2).map(g =>
+          ${media.genres.slice(0, 2).map(g =>
             `<span class="tag">${escapeHTML(g)}</span>`
           ).join("")}
         </div>
@@ -121,28 +175,116 @@ function card(movie) {
   `;
 }
 
+// Горизонтальные киноленты
+function renderRail(elementId, items) {
+  const element = document.getElementById(elementId);
+
+  if (!element) return;
+
+  if (!items.length) {
+    element.innerHTML =
+      '<p class="rail-loading">Пока нет доступных произведений.</p>';
+    return;
+  }
+
+  element.innerHTML = items.map(card).join("");
+}
+
+function getCartoons() {
+  return catalogMovies.filter(media =>
+    media.genres.includes("Анимация") &&
+    !isAnime(media)
+  );
+}
+
+function isAnime(media) {
+  return (
+    media.genres.includes("Аниме") ||
+    (
+      media.genres.includes("Анимация") &&
+      ["jp", "jpn"].includes(media.country.toLowerCase())
+    )
+  );
+}
+
+function getAnime() {
+  return catalogMovies.filter(isAnime);
+}
+
+// Баннер главной страницы
+function updateFeatured() {
+  const title = document.querySelector("#featured-title");
+  const description =
+    document.querySelector("#featured-description");
+  const banner = document.querySelector("#featured-banner");
+  const button = document.querySelector("#featured-open");
+
+  if (!title || !description || !banner || !button) return;
+
+  featuredMedia = catalogMovies.find(
+    media => media.poster
+  ) || catalogMovies[0] || null;
+
+  if (!featuredMedia) return;
+
+  title.textContent = featuredMedia.title;
+  description.textContent = featuredMedia.description;
+
+  if (featuredMedia.poster) {
+    banner.style.backgroundImage =
+      `linear-gradient(90deg,#101116 0%,#101116df 45%,#10111655 100%),url("${featuredMedia.poster}")`;
+  }
+
+  button.onclick = () => {
+    openMedia(featuredMedia.id, featuredMedia.type);
+  };
+}
+
+// Фильтрация каталога
+function getCurrentSource() {
+  if (currentCatalogType === "show") {
+    return catalogShows;
+  }
+
+  if (currentCatalogType === "cartoon") {
+    return getCartoons();
+  }
+
+  if (currentCatalogType === "anime") {
+    return getAnime();
+  }
+
+  return catalogMovies;
+}
+
 function render() {
   const query = search.value.trim().toLowerCase();
   const selectedGenre = genre.value;
-  const mode = document.querySelector("#search-mode").value;
+
+  const mode =
+    document.querySelector("#search-mode").value;
 
   const sourceMovies = searchResults !== null
     ? searchResults
-    : catalogMovies;
+    : getCurrentSource();
 
-  let filtered = sourceMovies.filter(movie => {
-    const titleMatch = searchResults !== null || !query ||
-      movie.title.toLowerCase().includes(query) ||
-      movie.originalTitle.toLowerCase().includes(query);
+  let filtered = sourceMovies.filter(media => {
+    const titleMatch =
+      searchResults !== null ||
+      !query ||
+      media.title.toLowerCase().includes(query) ||
+      media.originalTitle.toLowerCase().includes(query);
 
     const genreMatch =
-      !selectedGenre || movie.genres.includes(selectedGenre);
+      !selectedGenre ||
+      media.genres.includes(selectedGenre);
 
     return titleMatch && genreMatch;
   });
 
   if (mode !== "all" && query) {
     filtered = [];
+
     empty.textContent =
       "Поиск по режиссёрам и актёрам подключим следующим этапом.";
   } else if (searchError) {
@@ -157,7 +299,9 @@ function render() {
   } else if (sort.value === "oldest") {
     filtered.sort((a, b) => a.year - b.year);
   } else if (sort.value === "title") {
-    filtered.sort((a, b) => a.title.localeCompare(b.title, "ru"));
+    filtered.sort((a, b) =>
+      a.title.localeCompare(b.title, "ru")
+    );
   } else {
     filtered.sort((a, b) => b.rating - a.rating);
   }
@@ -165,20 +309,70 @@ function render() {
   grid.innerHTML = filtered.map(card).join("");
 
   count.textContent = isSearching
-    ? "Ищем фильмы…"
+    ? "Ищем..."
     : plural(filtered.length);
 
   empty.hidden = filtered.length !== 0 || isSearching;
 
   const movieCount = document.querySelector("#movie-count");
-  if (movieCount) movieCount.textContent = catalogMovies.length;
+
+  if (movieCount) {
+    movieCount.textContent =
+      catalogMovies.length + catalogShows.length;
+  }
 }
 
+// Переключение каталога
+function setCatalogCategory(type) {
+  currentCatalogType = type;
+
+  search.value = "";
+  genre.value = "";
+  searchResults = null;
+  searchError = "";
+
+  searchRequestId++;
+  clearTimeout(searchTimer);
+
+  isSearching = false;
+
+  const titles = {
+    movie: "Фильмы",
+    show: "Сериалы",
+    cartoon: "Мультфильмы",
+    anime: "Аниме"
+  };
+
+  const title = document.querySelector("#catalog-title");
+
+  if (title) {
+    title.textContent = titles[type] || "Каталог";
+  }
+
+  const searchInput = document.querySelector("#search");
+
+  if (searchInput) {
+    searchInput.placeholder =
+      type === "show"
+        ? "Найти сериал..."
+        : "Найти фильм...";
+  }
+
+  render();
+
+  document.querySelector("#catalog").scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+// Поиск через API
 function scheduleMovieSearch() {
   clearTimeout(searchTimer);
 
   const query = search.value.trim();
-  const mode = document.querySelector("#search-mode").value;
+
+  const mode =
+    document.querySelector("#search-mode").value;
 
   if (mode !== "all" || query.length < 2) {
     searchRequestId++;
@@ -194,28 +388,47 @@ function scheduleMovieSearch() {
   searchResults = null;
   isSearching = true;
   searchError = "";
+
   render();
 
   searchTimer = setTimeout(async () => {
     try {
-      const url = new URL(`${API_URL}/api/search/movie`);
+      const searchType =
+        currentCatalogType === "show" ? "show" : "movie";
+
+      const url = new URL(
+        `${API_URL}/api/search/${searchType}`
+      );
+
       url.searchParams.set("query", query);
       url.searchParams.set("limit", "30");
 
       const response = await fetch(url);
-      if (!response.ok) throw new Error(`Ошибка API: ${response.status}`);
+
+      if (!response.ok) {
+        throw new Error(`Ошибка API: ${response.status}`);
+      }
 
       const data = await response.json();
-      if (!Array.isArray(data)) throw new Error("Неверный формат ответа");
+
+      if (!Array.isArray(data)) {
+        throw new Error("Неверный формат ответа");
+      }
+
       if (requestId !== searchRequestId) return;
 
-      searchResults = data.map(normalizeMovie).filter(movie => movie.title);
+      searchResults = data.map(item =>
+        normalizeMedia(item, searchType)
+      ).filter(media => media.title);
+
     } catch (error) {
       if (requestId !== searchRequestId) return;
 
       console.error("Ошибка поиска CINEMAX:", error);
+
       searchResults = [];
-      searchError = "Не удалось выполнить поиск. Попробуйте ещё раз.";
+      searchError =
+        "Не удалось выполнить поиск. Попробуйте ещё раз.";
     }
 
     if (requestId !== searchRequestId) return;
@@ -226,161 +439,279 @@ function scheduleMovieSearch() {
 }
 
 /* ------------------------------
-   СТРАНИЦА ФИЛЬМА
+   СТРАНИЦА ФИЛЬМА И СЕРИАЛА
 ------------------------------ */
 
 function showCatalog() {
   document.body.classList.remove("movie-view");
   moviePage.hidden = true;
-  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+  document.title = "CINEMAX — открой своё кино";
 }
 
-function showMoviePage(movie) {
-  if (!movie) return;
+function showMediaPage(media) {
+  if (!media) return;
 
   document.body.classList.add("movie-view");
   moviePage.hidden = false;
 
+  const isShow = media.type === "show";
+
+  const brand = document.querySelector(".movie-page-brand");
+  const playerHeading =
+    document.querySelector(".player-heading h2");
+  const playerEyebrow =
+    document.querySelector(".player-heading .eyebrow");
+
+  if (brand) {
+    brand.textContent = isShow
+      ? "CINEMAX / SERIES"
+      : "CINEMAX / FILM";
+  }
+
+  if (playerHeading) {
+    playerHeading.innerHTML = isShow
+      ? "Смотреть <em>сериал.</em>"
+      : "Смотреть <em>фильм.</em>";
+  }
+
+  if (playerEyebrow) {
+    playerEyebrow.textContent = isShow
+      ? "CINEMAX SERIES PLAYER"
+      : "CINEMAX PLAYER";
+  }
+
   const backdrop = document.querySelector("#page-backdrop");
-  backdrop.style.backgroundImage = movie.poster
-    ? `linear-gradient(90deg,#090a0d 0%,#090a0dcc 45%,#090a0d55 100%), url("${movie.poster}")`
+
+  backdrop.style.backgroundImage = media.poster
+    ? `linear-gradient(90deg,#090a0d 0%,#090a0dcc 45%,#090a0d55 100%),url("${media.poster}")`
     : "radial-gradient(circle at 70% 40%,#76552c55,transparent 50%),linear-gradient(120deg,#17171b,#090a0d)";
 
-  document.querySelector("#page-title").textContent = movie.title;
+  document.querySelector("#page-title").textContent =
+    media.title;
+
   document.querySelector("#page-meta").textContent =
-    `${movie.year || "Год неизвестен"}  ·  ★ ${movie.rating.toFixed(1)}  ·  Trakt`;
+    `${media.year || "Год неизвестен"} · ★ ${media.rating.toFixed(1)} · Trakt`;
 
   document.querySelector("#page-description").textContent =
-    movie.description;
+    media.description;
 
   document.querySelector("#page-description-bottom").textContent =
-    movie.description;
+    media.description;
 
   document.querySelector("#page-original-title").textContent =
-    movie.originalTitle || movie.title;
+    media.originalTitle || media.title;
 
   document.querySelector("#page-year").textContent =
-    movie.year || "Неизвестен";
+    media.year || "Неизвестен";
 
   document.querySelector("#page-rating").textContent =
-    movie.rating ? `★ ${movie.rating.toFixed(1)} / 10` : "Нет оценки";
+    media.rating ? `★ ${media.rating.toFixed(1)} / 10` : "Нет оценки";
 
   document.querySelector("#page-facts-genres").textContent =
-    movie.genres.length ? movie.genres.join(", ") : "Не указаны";
+    media.genres.length
+      ? media.genres.join(", ")
+      : "Не указаны";
 
   document.querySelector("#page-genres").innerHTML =
-    movie.genres.map(g => `<span class="tag">${escapeHTML(g)}</span>`).join("");
+    media.genres.map(g =>
+      `<span class="tag">${escapeHTML(g)}</span>`
+    ).join("");
 
-  window.scrollTo({ top: 0, behavior: "instant" });
-  document.title = `${movie.title} — CINEMAX`;
+  window.scrollTo({
+    top: 0,
+    behavior: "instant"
+  });
+
+  document.title = `${media.title} — CINEMAX`;
 }
 
-function openMovie(id) {
-  const movie = [...catalogMovies, ...(searchResults || [])]
-    .find(m => String(m.id) === String(id));
+function openMedia(id, type = "movie") {
+  const media = getAllMedia().find(
+    item =>
+      String(item.id) === String(id) &&
+      item.type === type
+  ) || (searchResults || []).find(
+    item =>
+      String(item.id) === String(id) &&
+      item.type === type
+  );
 
-  if (!movie) return;
+  if (!media) return;
 
   const url = new URL(window.location.href);
-  url.searchParams.set("movie", movie.id);
-  url.searchParams.set("title", movie.title);
 
-  history.pushState({ movieId: movie.id }, "", url);
-  showMoviePage(movie);
+  url.searchParams.delete("movie");
+  url.searchParams.delete("show");
+  url.searchParams.delete("title");
+
+  url.searchParams.set(
+    type === "show" ? "show" : "movie",
+    media.id
+  );
+
+  url.searchParams.set("title", media.title);
+
+  history.pushState(
+    { mediaId: media.id, mediaType: type },
+    "",
+    url
+  );
+
+  showMediaPage(media);
 }
 
-async function findMovieFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const movieId = params.get("movie");
+// Восстановление страницы по адресу
+async function findMediaFromUrl() {
+  const params = new URLSearchParams(
+    window.location.search
+  );
 
-  if (!movieId) {
+  const movieId = params.get("movie");
+  const showId = params.get("show");
+
+  const mediaId = movieId || showId;
+  const type = showId ? "show" : "movie";
+
+  if (!mediaId) {
     showCatalog();
-    document.title = "CINEMAX — открой своё кино";
     return;
   }
 
-  let movie = [...catalogMovies].find(
-    item => String(item.id) === String(movieId)
+  let media = getAllMedia().find(
+    item =>
+      String(item.id) === String(mediaId) &&
+      item.type === type
   );
 
-  if (!movie) {
+  if (!media) {
     const title = params.get("title");
 
     if (title) {
       try {
-        const url = new URL(`${API_URL}/api/search/movie`);
+        const url = new URL(
+          `${API_URL}/api/search/${type}`
+        );
+
         url.searchParams.set("query", title);
         url.searchParams.set("limit", "30");
 
         const response = await fetch(url);
+
         if (response.ok) {
           const data = await response.json();
+
           if (Array.isArray(data)) {
-            movie = data.map(normalizeMovie).find(
-              item => String(item.id) === String(movieId)
+            media = data.map(item =>
+              normalizeMedia(item, type)
+            ).find(
+              item => String(item.id) === String(mediaId)
             );
           }
         }
       } catch (error) {
-        console.error("Не удалось восстановить страницу фильма:", error);
+        console.error(
+          "Не удалось восстановить страницу:",
+          error
+        );
       }
     }
   }
 
-  if (movie) {
-    showMoviePage(movie);
+  if (media) {
+    showMediaPage(media);
   } else {
     showCatalog();
-    count.textContent = "Фильм не найден";
+
+    count.textContent = "Произведение не найдено";
+
     empty.textContent =
-      "Не удалось восстановить эту страницу. Найдите фильм через каталог.";
+      "Не удалось восстановить страницу. Найдите произведение через каталог.";
+
     empty.hidden = false;
-    document.title = "CINEMAX — открой своё кино";
   }
 }
 
-async function loadMovies() {
-  count.textContent = "Загружаем фильмы…";
+// Загрузка фильмов и сериалов
+async function fetchCatalog(path, type) {
+  const response = await fetch(
+    `${API_URL}${path}?limit=50`
+  );
+
+  if (!response.ok) {
+    throw new Error(`Ошибка API: ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  if (!Array.isArray(data)) {
+    throw new Error("Неверный формат каталога");
+  }
+
+  return data.map(item =>
+    normalizeMedia(item, type)
+  ).filter(media => media.title);
+}
+
+async function loadCatalog() {
+  count.textContent = "Загружаем CINEMAX...";
   empty.hidden = true;
 
-  try {
-    const response = await fetch(
-      `${API_URL}/api/movies/trending?limit=30`
-    );
+  const results = await Promise.allSettled([
+    fetchCatalog("/api/movies/trending", "movie"),
+    fetchCatalog("/api/shows/trending", "show")
+  ]);
 
-    if (!response.ok) throw new Error(`Ошибка API: ${response.status}`);
+  if (results[0].status === "fulfilled") {
+    catalogMovies = results[0].value;
+  } else {
+    console.error("Ошибка загрузки фильмов:", results[0].reason);
+  }
 
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error("Неожиданный формат ответа API");
+  if (results[1].status === "fulfilled") {
+    catalogShows = results[1].value;
+  } else {
+    console.error("Ошибка загрузки сериалов:", results[1].reason);
+  }
 
-    catalogMovies = data.map(normalizeMovie).filter(movie => movie.title);
-
-    if (!catalogMovies.length) throw new Error("Каталог пока пуст");
-
-    const note = document.querySelector(".demo-note");
-    if (note) {
-      note.textContent =
-        "Каталог CINEMAX использует данные Trakt. Рейтинги и доступность фильмов могут меняться.";
-    }
-
-    const quickbarLabel = document.querySelector(
-      ".quickbar div:first-child span"
-    );
-
-    if (quickbarLabel) {
-      quickbarLabel.textContent = "ФИЛЬМОВ В КАТАЛОГЕ";
-    }
-
-    render();
-    await findMovieFromUrl();
-  } catch (error) {
-    console.error("CINEMAX:", error);
-
+  if (!catalogMovies.length && !catalogShows.length) {
     count.textContent = "Не удалось загрузить каталог";
     empty.textContent =
-      "Не удалось получить фильмы. Проверьте соединение и попробуйте обновить страницу.";
+      "Проверьте соединение и попробуйте обновить страницу.";
     empty.hidden = false;
+    return;
   }
+
+  renderRail("rail-movies", catalogMovies);
+  renderRail("rail-shows", catalogShows);
+  renderRail("rail-cartoons", getCartoons());
+  renderRail("rail-anime", getAnime());
+
+  updateFeatured();
+  render();
+
+  const note = document.querySelector(".demo-note");
+
+  if (note) {
+    note.textContent =
+      "CINEMAX использует метаданные Trakt. Рейтинги, постеры и доступность произведений могут меняться.";
+  }
+
+  const quickbarLabel = document.querySelector(
+    ".quickbar div:first-child span"
+  );
+
+  if (quickbarLabel) {
+    quickbarLabel.textContent =
+      "ФИЛЬМОВ И СЕРИАЛОВ В КАТАЛОГЕ";
+  }
+
+  await findMediaFromUrl();
 }
 
 /* ------------------------------
@@ -400,69 +731,120 @@ document.querySelector("#reset").addEventListener("click", () => {
   search.value = "";
   genre.value = "";
   sort.value = "rating";
+
   document.querySelector("#search-mode").value = "all";
+
   searchResults = null;
   searchError = "";
+
   render();
 });
 
-grid.addEventListener("click", event => {
-  const movieCard = event.target.closest(".movie-card");
-  if (movieCard) openMovie(movieCard.dataset.id);
+// Открытие карточек в основном каталоге и лентах
+document.addEventListener("click", event => {
+  const mediaCard = event.target.closest(".movie-card");
+
+  if (!mediaCard) return;
+
+  openMedia(
+    mediaCard.dataset.id,
+    mediaCard.dataset.type || "movie"
+  );
 });
 
-grid.addEventListener("keydown", event => {
+document.addEventListener("keydown", event => {
   if (event.key !== "Enter" && event.key !== " ") return;
 
-  const movieCard = event.target.closest(".movie-card");
-  if (movieCard) {
-    event.preventDefault();
-    openMovie(movieCard.dataset.id);
+  const mediaCard = event.target.closest(".movie-card");
+
+  if (!mediaCard) return;
+
+  event.preventDefault();
+
+  openMedia(
+    mediaCard.dataset.id,
+    mediaCard.dataset.type || "movie"
+  );
+});
+
+// Назад из страницы фильма
+document.querySelector("#movie-back").addEventListener(
+  "click",
+  () => {
+    const url = new URL(window.location.href);
+
+    url.searchParams.delete("movie");
+    url.searchParams.delete("show");
+    url.searchParams.delete("title");
+
+    history.pushState({}, "", url);
+
+    showCatalog();
   }
-});
+);
 
-document.querySelector("#movie-back").addEventListener("click", () => {
-  const url = new URL(window.location.href);
-  url.searchParams.delete("movie");
-  url.searchParams.delete("title");
+// Кнопка перехода к плееру
+document.querySelector("#scroll-to-player").addEventListener(
+  "click",
+  () => {
+    document.querySelector("#player-section").scrollIntoView({
+      behavior: "smooth"
+    });
+  }
+);
 
-  history.pushState({}, "", url);
-  showCatalog();
-});
-
-document.querySelector("#scroll-to-player").addEventListener("click", () => {
-  document.querySelector("#player-section").scrollIntoView({
-    behavior: "smooth"
-  });
-});
-
+// История браузера
 window.addEventListener("popstate", () => {
-  findMovieFromUrl();
+  findMediaFromUrl();
 });
 
+// Подборки
 document.querySelectorAll("[data-preset]").forEach(link => {
   link.addEventListener("click", () => {
+    setCatalogCategory("movie");
     genre.value = link.dataset.preset;
-    search.value = "";
-    document.querySelector("#search-mode").value = "all";
     render();
   });
 });
 
-loadMovies();
-document.querySelectorAll('.brand').forEach(brand => {
-  brand.addEventListener('click', (event) => {
+// Переход из лент к полному каталогу
+document.querySelectorAll("[data-open-category]").forEach(link => {
+  link.addEventListener("click", event => {
     event.preventDefault();
 
-    history.pushState({}, '', '/');
-
-    if (typeof showCatalog === 'function') {
-      showCatalog();
-    }
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    setCatalogCategory(link.dataset.openCategory);
   });
 });
+
+// Навигация по разделам главной
+document.querySelectorAll(".category-link").forEach(link => {
+  link.addEventListener("click", () => {
+    document.querySelectorAll(".category-link").forEach(item =>
+      item.classList.remove("active")
+    );
+
+    link.classList.add("active");
+  });
+});
+
+// Логотип возвращает на главную
+document.querySelectorAll(".brand").forEach(brand => {
+  brand.addEventListener("click", event => {
+    event.preventDefault();
+
+    searchRequestId++;
+    clearTimeout(searchTimer);
+
+    const url = new URL(window.location.href);
+
+    url.search = "";
+    url.hash = "";
+
+    history.pushState({}, "", url);
+
+    showCatalog();
+  });
+});
+
+// Запуск CINEMAX
+loadCatalog();
