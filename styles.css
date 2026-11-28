@@ -611,3 +611,41 @@ body.movie-view main > section:not(#movie-page) {
   }
 }
 
+/* CINEMAX — РЕЖИМ ОТДЕЛЬНОГО КАТАЛОГА */
+
+body.catalog-mode main > section:not(#catalog):not(#movie-page) {
+  display: none !important;
+}
+
+body.catalog-mode #catalog {
+  display: block !important;
+  min-height: 70vh;
+  padding-top: 55px;
+}
+
+body.catalog-mode .category-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #0b0c10;
+}
+
+body.catalog-mode .category-link.active {
+  color: #d9ad68;
+  position: relative;
+}
+
+body.catalog-mode .category-link.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -19px;
+  height: 2px;
+  background: #d9ad68;
+}
+
+body.catalog-mode .movie-grid {
+  margin-top: 20px;
+}
+
