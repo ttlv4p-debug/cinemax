@@ -450,3 +450,19 @@ document.querySelectorAll("[data-preset]").forEach(link => {
 });
 
 loadMovies();
+document.querySelectorAll('.brand').forEach(brand => {
+  brand.addEventListener('click', (event) => {
+    event.preventDefault();
+
+    history.pushState({}, '', '/');
+
+    if (typeof showCatalog === 'function') {
+      showCatalog();
+    }
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  });
+});
