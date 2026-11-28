@@ -72,6 +72,7 @@ function getPoster(movie) {
   }
 }
 
+
 function normalizeMovie(item) {
   const movie = item.movie || item;
 
@@ -82,6 +83,7 @@ function normalizeMovie(item) {
   return {
     id: movie.ids?.trakt || movie.ids?.slug || movie.title,
     title: movie.title || "Без названия",
+    originalTitle: movie.original_title || movie.title || "",
     year: Number(movie.year) || 0,
     rating: Number(movie.rating) || 0,
     genres,
@@ -90,6 +92,7 @@ function normalizeMovie(item) {
     watchers: item.watchers || 0
   };
 }
+
 
 function card(movie) {
   const poster = movie.poster
@@ -123,7 +126,9 @@ function render() {
   const mode = document.querySelector("#search-mode").value;
 
   let filtered = catalogMovies.filter(movie => {
-    const titleMatch = movie.title.toLowerCase().includes(query);
+    const titleMatch =
+  movie.title.toLowerCase().includes(query) ||
+  movie.originalTitle.toLowerCase().includes(query);
     const genreMatch = !selectedGenre || movie.genres.includes(selectedGenre);
 
     return titleMatch && genreMatch;
