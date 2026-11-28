@@ -11,6 +11,15 @@
 <header class="topbar"><a class="brand" href="#top" aria-label="CINEMAX — главная"><span class="brand-mark">C</span><span>CINE<span>MAX</span></span></a>
 <nav class="nav"><a href="#catalog" class="active">Каталог</a><a href="#collections">Подборки</a><a href="#about">О проекте</a></nav>
 <a class="header-cta" href="#catalog">Найти фильм <span>↗</span></a></header>
+  
+<div class="category-nav">
+  <a href="#home" class="category-link active" data-category="all">Главная</a>
+  <a href="#movies" class="category-link" data-category="movie">Фильмы</a>
+  <a href="#shows" class="category-link" data-category="show">Сериалы</a>
+  <a href="#cartoons" class="category-link" data-category="cartoon">Мультфильмы</a>
+  <a href="#anime" class="category-link" data-category="anime">Аниме</a>
+</div>
+
 <main id="top">
   <section id="movie-page" class="movie-page" hidden>
   <div class="movie-page-top">
@@ -123,8 +132,83 @@
 <section class="hero"><div class="hero-copy"><div class="eyebrow"><i></i> КИНО, КОТОРОЕ ОСТАЁТСЯ С ТОБОЙ</div><h1>Истории,<br>которые <em>зажигают.</em></h1>
 <p>Открывайте сильные фильмы, находите кино под настроение и выбирайте, что посмотреть сегодня.</p><div class="hero-actions"><a class="gold-button" href="#catalog">Открыть каталог <span>→</span></a><a class="text-button" href="#collections">Выбрать настроение</a></div><div class="hero-note"><span>✦</span> Независимый гид по миру кино</div></div>
 <div class="hero-visual"><div class="visual-glow"></div><div class="poster-stack"><div class="stack-card stack-back"></div><div class="stack-card stack-mid"></div><div class="stack-card stack-front"><span class="stack-kicker">CINEMAX ORIGINAL MOOD</span><strong>THE<br>POWER OF<br><em>STORIES</em></strong><small>FIND YOUR NEXT FILM</small></div></div><div class="visual-ring ring-a"></div><div class="visual-ring ring-b"></div><div class="visual-caption">01 <span>—</span> THE CINEMA COLLECTION</div></div></section>
-<section class="quickbar"><div><strong id="movie-count">24</strong><span>ФИЛЬМА В ДЕМО-КАТАЛОГЕ</span></div><div><strong>06</strong><span>ЖАНРОВЫХ НАПРАВЛЕНИЙ</span></div><div><strong>∞</strong><span>ПОВОДОВ НАЙТИ НОВОЕ КИНО</span></div></section>
-<section class="catalog-section" id="catalog"><div class="section-heading"><div><div class="eyebrow">КОЛЛЕКЦИЯ CINEMAX</div><h2>Что посмотрим <em>сегодня?</em></h2><p class="section-sub">Ищите по названию, жанру, режиссёру или актёру.</p></div><span class="section-aside">КАТАЛОГ / 2026</span></div>
+  
+<section class="featured-section" id="home">
+  <div class="featured-heading">
+    <div>
+      <div class="eyebrow">CINEMAX RECOMMENDS</div>
+      <h2>Открой свою следующую <em>историю.</em></h2>
+    </div>
+    <span class="section-aside">ВЫБОР РЕДАКЦИИ</span>
+  </div>
+  <div class="featured-banner" id="featured-banner">
+    <div class="featured-content">
+      <span class="featured-label">ФИЛЬМ ДНЯ</span>
+      <h2 id="featured-title">Здесь начинается кино</h2>
+      <p id="featured-description">Подбираем для вас интересные истории.</p>
+      <button class="gold-button" id="featured-open" type="button">
+        Подробнее <span>→</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="media-rails">
+  <div class="media-rail" id="movies">
+    <div class="rail-heading">
+      <div>
+        <div class="eyebrow">СЕГОДНЯ В ТРЕНДЕ</div>
+        <h2>Популярные <em>фильмы</em></h2>
+      </div>
+      <a href="#catalog" data-open-category="movie">Весь каталог ↗</a>
+    </div>
+    <div class="rail-track" id="rail-movies">
+      <p class="rail-loading">Загружаем фильмы...</p>
+    </div>
+  </div>
+
+  <div class="media-rail" id="shows">
+    <div class="rail-heading">
+      <div>
+        <div class="eyebrow">ИСТОРИИ НАДОЛГО</div>
+        <h2>Популярные <em>сериалы</em></h2>
+      </div>
+      <a href="#catalog" data-open-category="show">Весь каталог ↗</a>
+    </div>
+    <div class="rail-track" id="rail-shows">
+      <p class="rail-loading">Загружаем сериалы...</p>
+    </div>
+  </div>
+
+  <div class="media-rail" id="cartoons">
+    <div class="rail-heading">
+      <div>
+        <div class="eyebrow">МИР АНИМАЦИИ</div>
+        <h2>Мультфильмы</h2>
+      </div>
+      <a href="#catalog" data-open-category="cartoon">Весь каталог ↗</a>
+    </div>
+    <div class="rail-track" id="rail-cartoons">
+      <p class="rail-loading">Подбираем мультфильмы...</p>
+    </div>
+  </div>
+
+  <div class="media-rail" id="anime">
+    <div class="rail-heading">
+      <div>
+        <div class="eyebrow">ЯПОНСКАЯ АНИМАЦИЯ</div>
+        <h2>Мир <em>аниме</em></h2>
+      </div>
+      <a href="#catalog" data-open-category="anime">Весь каталог ↗</a>
+    </div>
+    <div class="rail-track" id="rail-anime">
+      <p class="rail-loading">Подбираем аниме...</p>
+    </div>
+  </div>
+</section>
+
+<section class="quickbar"><div><strong id="movie-count">24</strong><span>ЕДИНАЯ КИНОТЕКА CINEMAX</span></div><div><strong>06</strong><span>ЖАНРОВЫХ НАПРАВЛЕНИЙ</span></div><div><strong>∞</strong><span>ПОВОДОВ НАЙТИ НОВОЕ КИНО</span></div></section>
+<section class="catalog-section" id="catalog"><div class="section-heading"><div><div class="eyebrow">КОЛЛЕКЦИЯ CINEMAX</div><h2 id="catalog-title">Весь <em>каталог.</em></h2><p class="section-sub">Ищите по названию, жанру, режиссёру или актёру.</p></div><span class="section-aside">КАТАЛОГ / 2026</span></div>
 <div class="toolbar"><label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Фильм, режиссёр или актёр…" autocomplete="off"></label><select id="search-mode" aria-label="Искать по"><option value="all">Фильмы и люди</option><option value="director">Режиссёры</option><option value="actor">Актёры</option><option value="people">Режиссёры и актёры</option></select><select id="genre" aria-label="Фильтр по жанру"><option value="">Все жанры</option><option>Фантастика</option><option>Драма</option><option>Триллер</option><option>Приключения</option><option>Криминал</option><option>Фэнтези</option><option>Комедия</option></select><select id="sort" aria-label="Сортировка"><option value="rating">По рейтингу</option><option value="year">Сначала новые</option><option value="oldest">Сначала старые</option><option value="title">По названию</option></select></div>
 <div class="result-line"><span id="result-count">24 фильма</span><button id="reset" class="reset-btn">Сбросить фильтры ↺</button></div><div class="movie-grid" id="movie-grid"></div><div class="empty-state" id="empty" hidden>Ничего не найдено. Попробуйте изменить запрос или фильтр.</div><p class="demo-note">Демонстрационная версия: описания и карточки подготовлены для макета. Данные, оценки и постеры будут обновлены после согласования источников и подключения API.</p></section>
 <section class="collections" id="collections"><div class="section-heading"><div><div class="eyebrow">КИНО ПОД НАСТРОЕНИЕ</div><h2>Выбирай не жанр — <em>ощущение.</em></h2></div></div><div class="collection-grid"><a class="collection-card collection-one" href="#catalog" data-preset="Фантастика"><span>01 / ЗА ГРАНЬЮ РЕАЛЬНОСТИ</span><b>Другие миры<br>и новые горизонты</b><i>Исследовать ↗</i></a><a class="collection-card collection-two" href="#catalog" data-preset="Триллер"><span>02 / НАПРЯЖЕНИЕ ДО ФИНАЛА</span><b>Ни минуты<br>передышки</b><i>Исследовать ↗</i></a><a class="collection-card collection-three" href="#catalog" data-preset="Драма"><span>03 / СИЛА ЧУВСТВ</span><b>Истории,<br>что остаются</b><i>Исследовать ↗</i></a></div></section>
